@@ -315,6 +315,9 @@ func (a *App) AbandonAutoUploadInstanceSelection() {
 
 // EnqueueAutoUploadJobs queues user-selected instances from the auto-upload instance picker.
 func (a *App) EnqueueAutoUploadJobs(preprocessId int, selectedInstances []Instance, sourceLogPath, stagingPath string) (string, error) {
+	if sessionID, ok := liveSelectionSession(stagingPath); ok {
+		return a.enqueueLiveSelection(preprocessId, selectedInstances, sessionID)
+	}
 	result, err := a.EnqueueJobs(preprocessId, selectedInstances, false)
 	if err != nil {
 		return result, err

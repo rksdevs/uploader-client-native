@@ -110,7 +110,9 @@ func (a *App) GetAutoUploadSettings() AutoUploadSettingsResponse {
 
 // SaveDefaultServer persists the default server used by auto-upload.
 func (a *App) SaveDefaultServer(serverName string) error {
+	a.configMu.Lock()
 	a.config.DefaultServer = strings.TrimSpace(serverName)
+	a.configMu.Unlock()
 	return a.saveConfig()
 }
 
@@ -243,7 +245,9 @@ func (a *App) EstablishAutoUploadBaseline(serverName string) (*BaselinePreview, 
 		return nil, fmt.Errorf("could not save tail state: %w", err)
 	}
 
+	a.configMu.Lock()
 	a.config.DefaultServer = serverName
+	a.configMu.Unlock()
 	a.config.AutoUploadEnabled = true
 	if err := a.saveConfig(); err != nil {
 		return nil, err

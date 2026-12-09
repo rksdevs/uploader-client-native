@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Eye, EyeOff, FileText, Folder, KeyRound, LogIn, LogOut, Moon, Plus, Sun, User, Users, X, ExternalLink } from "lucide-react";
+import { Activity, Eye, EyeOff, FileText, Folder, KeyRound, LogIn, LogOut, Moon, Plus, Sun, User, Users, X, ExternalLink } from "lucide-react";
 import {
   CheckForUpdate,
   GetAutoUploadSettings,
   GetDesktopSettings,
+  GetLiveDebugLog,
   GetPremiumConfig,
   OpenDiagnosticLog,
   SavePremiumConfig,
+  SetLiveDebugLog,
+  SetLiveLoggingEnabled,
   SetDesktopNotifications,
   SetMinimizeToTray,
   SetStartWithWindows,
@@ -33,7 +36,7 @@ function FolderRow({ label, path, onChange }: { label: string; path: string; onC
 export function SettingsScreen() {
   const {
     account, signIn, signOut, refreshAccount, siteUrl, version, theme, setThemeMode,
-    logDirectory, wowDirectory, chooseLogDirectory, chooseWowDirectory,
+    logDirectory, wowDirectory, chooseLogDirectory, chooseWowDirectory, live, refreshLive,
   } = useApp();
   const [token, setToken] = useState("");
   const [tokenType, setTokenType] = useState("personal");
@@ -45,6 +48,10 @@ export function SettingsScreen() {
   const [desktop, setDesktop] = useState<main.DesktopSettings | null>(null);
   const [deviceId, setDeviceId] = useState("");
   const [checking, setChecking] = useState(false);
+  const [liveDebug, setLiveDebug] = useState(false);
+  // Optimistic: the switch moves at once; the Go side's status confirms it (reverted on error).
+  const [liveOn, setLiveOn] = useState<boolean | null>(null);
+  const [confirmLiveOff, setConfirmLiveOff] = useState(false);
 
   useEffect(() => {
     GetPremiumConfig()
@@ -55,6 +62,7 @@ export function SettingsScreen() {
       })
       .catch(console.error);
     GetDesktopSettings().then(setDesktop).catch(console.error);
+    GetLiveDebugLog().then(setLiveDebug).catch(console.error);
     GetAutoUploadSettings().then((settings) => setDeviceId(settings?.deviceId ?? "")).catch(console.error);
   }, []);
 
@@ -96,6 +104,37 @@ export function SettingsScreen() {
     action.catch((err: unknown) => {
       toast.error("Could not save", { description: String(err) });
       GetDesktopSettings().then(setDesktop).catch(console.error);
+    });
+  }
+
+  const liveChecked = liveOn ?? !!live?.enabled;
+  const liveSessionOpen = live?.state === "live" || live?.state === "paused" || live?.state === "resuming";
+
+  function setLiveEnabled(next: boolean) {
+    setLiveOn(next);
+    SetLiveLoggingEnabled(next)
+      .then(refreshLive)
+      .catch((err: unknown) => {
+        setLiveOn(null);
+        toast.error("Could not save", { description: String(err) });
+      });
+  }
+
+  // Drop the optimistic value once the status agrees with it.
+  useEffect(() => {
+    if (liveOn !== null && live?.enabled === liveOn) setLiveOn(null);
+  }, [live?.enabled, liveOn]);
+
+  function toggleLive(next: boolean) {
+    if (!next && liveSessionOpen) setConfirmLiveOff(true);
+    else setLiveEnabled(next);
+  }
+
+  function setLiveDebugLog(next: boolean) {
+    setLiveDebug(next);
+    SetLiveDebugLog(next).catch((err: unknown) => {
+      toast.error("Could not save", { description: String(err) });
+      GetLiveDebugLog().then(setLiveDebug).catch(console.error);
     });
   }
 
@@ -236,6 +275,34 @@ export function SettingsScreen() {
         </Card>
       </div>
 
+      <Card title="Live logging" icon={<Activity className="size-4 text-brand-text" aria-hidden />}>
+        <div className="space-y-3 text-sm">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block font-medium">Live logging</span>
+              <span className="block text-xs text-muted-foreground">
+                Streams your combat log to a live page while you raid. For now it is for tester accounts only. If live logging cannot carry on, your raid is still uploaded the normal way.
+              </span>
+            </span>
+            <Switch label="Live logging" checked={liveChecked} onChange={toggleLive} />
+          </label>
+          {liveChecked && (
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block font-medium">Detailed live log</span>
+                <span className="block text-xs text-muted-foreground">
+                  Writes a line for every chunk sent to the live log (%AppData%/WoWLogsUploader/logs/live/). It never holds your login or tokens, and is capped at 500 MB on this PC. Leave it off unless the site owner asks you for it.
+                </span>
+              </span>
+              <Switch label="Detailed live log" checked={liveDebug} onChange={setLiveDebugLog} />
+            </label>
+          )}
+          <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline" onClick={() => BrowserOpenURL(`${siteUrl}/live-faq`)}>
+            Live logging FAQ <ExternalLink className="size-3" aria-hidden />
+          </button>
+        </div>
+      </Card>
+
       <Card title="About">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -248,6 +315,20 @@ export function SettingsScreen() {
           </div>
         </div>
       </Card>
+
+      <ConfirmationModal
+        isOpen={confirmLiveOff}
+        title="Turn off live logging?"
+        message="This ends the current live session. The rest of your log is uploaded the normal way."
+        confirmText="Turn off"
+        cancelText="Keep on"
+        onConfirm={() => {
+          setConfirmLiveOff(false);
+          setLiveEnabled(false);
+        }}
+        onCancel={() => setConfirmLiveOff(false)}
+        isDestructive
+      />
 
       <ConfirmationModal
         isOpen={confirmClear}

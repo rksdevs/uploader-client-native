@@ -10,6 +10,8 @@ export function BrowseAddonRankingsJSON(arg1:string,arg2:number,arg3:string):Pro
 
 export function CancelAutoUploadServerDrift():Promise<void>;
 
+export function CancelLiveSelection(arg1:string):Promise<void>;
+
 export function CancelSignIn():Promise<void>;
 
 export function CheckAutoUploadPremiumNow():Promise<boolean|string>;
@@ -26,9 +28,15 @@ export function CreateAsCleanCopy(arg1:main.AsCopyRequest):Promise<main.AsCopyRe
 
 export function DisableAutoUpload():Promise<void>;
 
+export function EndLiveSession(arg1:boolean):Promise<main.LiveEndResult>;
+
+export function EndOtherLiveSession(arg1:string):Promise<void>;
+
 export function EnqueueAutoUploadJobs(arg1:number,arg2:Array<main.Instance>,arg3:string,arg4:string):Promise<string>;
 
 export function EnqueueJobs(arg1:number,arg2:Array<main.Instance>,arg3:boolean):Promise<string>;
+
+export function EnqueueLiveSelection(arg1:string,arg2:number,arg3:Array<main.Instance>):Promise<string>;
 
 export function EstablishAutoUploadBaseline(arg1:string):Promise<main.BaselinePreview>;
 
@@ -66,6 +74,12 @@ export function GetDesktopSettings():Promise<main.DesktopSettings>;
 
 export function GetDiagnosticLogPath():Promise<string>;
 
+export function GetLiveDebugLog():Promise<boolean>;
+
+export function GetLiveLoggingEnabled():Promise<boolean>;
+
+export function GetLiveStatus():Promise<main.LiveStatus>;
+
 export function GetMinimizeToTray():Promise<boolean>;
 
 export function GetPremiumConfig():Promise<Record<string, string>>;
@@ -102,9 +116,17 @@ export function OpenAsFolder(arg1:string):Promise<void>;
 
 export function OpenDiagnosticLog():Promise<void>;
 
+export function OpenLivePage():Promise<void>;
+
+export function OpenLiveProfilePage():Promise<void>;
+
 export function OpenLogPage(arg1:number):Promise<void>;
 
 export function PrepareAutoUploadStagingNow():Promise<main.AutoUploadWatcherStatus>;
+
+export function RefreshLiveStream():Promise<main.LiveStreamInfo>;
+
+export function ReopenLiveSelection():Promise<void>;
 
 export function ReopenSignInPage():Promise<void>;
 
@@ -144,6 +166,10 @@ export function SetAsLocation(arg1:string,arg2:string):Promise<main.AsLocations>
 
 export function SetDesktopNotifications(arg1:boolean):Promise<void>;
 
+export function SetLiveDebugLog(arg1:boolean):Promise<void>;
+
+export function SetLiveLoggingEnabled(arg1:boolean):Promise<void>;
+
 export function SetMinimizeToTray(arg1:boolean):Promise<void>;
 
 export function SetStartWithWindows(arg1:boolean):Promise<void>;
@@ -157,6 +183,8 @@ export function StartMonitoringJob(arg1:number):Promise<void>;
 export function StartMonitoringJobWithTailRefresh(arg1:number,arg2:string):Promise<void>;
 
 export function StartSignIn():Promise<main.DesktopAccount>;
+
+export function StopLiveWaiting():Promise<void>;
 
 export function UploadAsRuns(arg1:main.AsUploadRequest):Promise<main.AsUploadStatus>;
 

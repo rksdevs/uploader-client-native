@@ -12,6 +12,8 @@ func (a *App) updateTrayStatus(string) {}
 
 func (a *App) updateTrayStatusFromWatcher() {}
 
+func (a *App) updateTrayLive(bool) {}
+
 func (a *App) showMainWindow() {
 	a.recoverWindowIfOffScreen()
 }

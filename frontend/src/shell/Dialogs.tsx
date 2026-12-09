@@ -66,7 +66,7 @@ export function InstanceDialog() {
   }
 
   return (
-    <Modal title={instanceFlow.auto ? "Auto-upload: choose raids" : "Choose raids to upload"} wide onClose={cancelInstanceFlow}>
+    <Modal title={instanceFlow.live ? "Live session: choose raids" : instanceFlow.auto ? "Auto-upload: choose raids" : "Choose raids to upload"} wide onClose={cancelInstanceFlow}>
       <InstanceSelector
         instances={instanceFlow.instances}
         onProcess={process}
@@ -75,7 +75,7 @@ export function InstanceDialog() {
         selectedServer={server}
         serverOptions={servers}
         hasMultipleDetectedServers={instanceFlow.hasMultipleDetectedServers}
-        canMarkPrivate={!instanceFlow.auto && canMarkPrivate}
+        canMarkPrivate={!instanceFlow.auto && !instanceFlow.live && canMarkPrivate}
         defaultUnlisted={instanceFlow.instances.some((instance) => instance.unlisted)}
       />
     </Modal>

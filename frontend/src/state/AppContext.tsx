@@ -3,15 +3,18 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import {
   AbandonAutoUploadInstanceSelection,
+  CancelLiveSelection,
   CancelSignIn,
   CheckForUpdate,
   EnqueueAutoUploadJobs,
   EnqueueJobs,
+  EnqueueLiveSelection,
   FetchLeaderboardSeasonsConfigJSON,
   GetAccount,
   GetAppVersion,
   GetAutoUploadWatcherStatus,
   GetAutoUploadSettings,
+  GetLiveStatus,
   GetSavedDirectory,
   GetSiteURL,
   GetTheme,
@@ -19,6 +22,7 @@ import {
   GetUploaderServers,
   GetWowDirectory,
   OpenLogPage,
+  ReopenLiveSelection,
   SaveDefaultServer,
   SelectDirectory,
   SelectWowDirectory,
@@ -33,7 +37,7 @@ import { EventsOn } from "../../wailsjs/runtime";
 import type { ServerOption } from "../components/ServerSelector";
 import type { Instance, JobNotification } from "../types";
 
-export type Screen = "upload" | "survivors" | "merge" | "auto" | "rankings" | "addon" | "settings";
+export type Screen = "upload" | "survivors" | "merge" | "auto" | "rankings" | "addon" | "live" | "settings";
 
 export interface UploadProgress {
   stage: string;
@@ -56,6 +60,8 @@ export interface InstanceFlow {
   /** Watch the live log after queueing, so "new since last upload" moves forward. */
   trackLiveLog: boolean;
   auto?: { stagingPath: string; sourceLogPath: string };
+  /** A live-logging picker: confirmed and cancelled through the live methods, never the auto-upload ones. */
+  live?: { sessionId: string };
 }
 
 interface AppState {
@@ -94,6 +100,8 @@ interface AppState {
   queueInstances: (selected: Instance[]) => Promise<void>;
   cancelInstanceFlow: () => void;
   monitorUpload: (preprocessId: number, trackLiveLog: boolean) => void;
+  live: main.LiveStatus | null;
+  refreshLive: () => void;
   canMarkPrivate: boolean;
   isPremium: boolean;
 }
@@ -130,6 +138,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [jobProgress, setJobProgress] = useState<JobProgress | null>(null);
   const [instanceFlow, setInstanceFlow] = useState<InstanceFlow | null>(null);
+  const [live, setLive] = useState<main.LiveStatus | null>(null);
   const instanceFlowRef = useRef(instanceFlow);
   instanceFlowRef.current = instanceFlow;
 
@@ -139,6 +148,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshWatcher = useCallback(() => {
     GetAutoUploadWatcherStatus().then(setWatcher).catch(console.error);
+  }, []);
+
+  const refreshLive = useCallback(() => {
+    GetLiveStatus().then(setLive).catch(console.error);
   }, []);
 
   const refreshAccount = useCallback(async () => {
@@ -181,6 +194,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     loadServers();
     refreshHistory();
     refreshWatcher();
+    // The Go side may have emitted live_instances_ready before this listener existed (app start):
+    // ask for the picker again once when a pick is pending.
+    GetLiveStatus()
+      .then((status) => {
+        setLive(status);
+        if (status?.state === "awaiting_selection") ReopenLiveSelection().catch(console.error);
+      })
+      .catch(console.error);
     void refreshAccount();
   }, [loadServers, refreshAccount, refreshHistory, refreshWatcher]);
 
@@ -221,6 +242,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void refreshAccount();
         toast.error("Auto-upload turned off", { description: data?.message || "Premium is no longer active.", duration: 15000 });
       }),
+      EventsOn("live_status", (status: main.LiveStatus) => {
+        if (status) setLive(status);
+      }),
+      EventsOn("live_instances_ready", (data: {
+        sessionId?: string;
+        preprocessId?: number;
+        instances?: Instance[];
+        hasMultipleDetectedServers?: boolean;
+        defaultServer?: string;
+      }) => {
+        if (!data?.sessionId || !data.preprocessId || !data.instances?.length) return;
+        if (data.defaultServer) setServerState(data.defaultServer);
+        setInstanceFlow({
+          preprocessId: data.preprocessId,
+          instances: data.instances,
+          hasMultipleDetectedServers: !!data.hasMultipleDetectedServers,
+          trackLiveLog: false,
+          live: { sessionId: data.sessionId },
+        });
+      }),
+      EventsOn("live_handoff_done", (data: { sessionId?: string; outcome?: string; lastError?: string }) => {
+        // A picker for this session is stale now (the report was built or the wait ended).
+        setInstanceFlow((current) => (current?.live && current.live.sessionId === data?.sessionId ? null : current));
+        refreshHistory();
+        refreshLive();
+        // A built report arrives as the usual "Log processed" notification.
+        if (data?.outcome === "final") return;
+        if (data?.lastError === "USER_STOPPED_WAITING") {
+          toast.info("Stopped waiting for the live report", {
+            description: "The rest of your log goes through normal auto-upload. If the live report is still built, the same fights may arrive twice; the site drops the duplicates.",
+            duration: 15000,
+          });
+        } else if (data?.lastError === "UNREACHABLE") {
+          toast.warning("Live session given up", {
+            description: "The uploader could not reach the site for a day. Normal auto-upload takes over.",
+            duration: 15000,
+          });
+        } else {
+          toast.warning("Live report not built", {
+            description: "Your raid is still uploaded the normal way through auto-upload.",
+            duration: 15000,
+          });
+        }
+      }),
       EventsOn("auto_upload_instances_ready", (data: {
         preprocessId?: number;
         instances?: Instance[];
@@ -241,7 +306,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [refreshAccount, refreshHistory, refreshWatcher]);
+  }, [refreshAccount, refreshHistory, refreshLive, refreshWatcher]);
 
   const hasProcessing = history.some((entry) => entry.status === "processing");
   useEffect(() => {
@@ -320,7 +385,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const flow = instanceFlowRef.current;
     if (!flow) return;
     const forGo = selected.map((instance) => new main.Instance(instance));
-    if (flow.auto) {
+    if (flow.live) {
+      const result = await EnqueueLiveSelection(flow.live.sessionId, flow.preprocessId, forGo);
+      toast.success(result);
+      refreshHistory();
+    } else if (flow.auto) {
       const result = await EnqueueAutoUploadJobs(flow.preprocessId, forGo, flow.auto.sourceLogPath, flow.auto.stagingPath);
       toast.success(result);
       refreshHistory();
@@ -333,7 +402,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [monitorUpload, refreshHistory]);
 
   const cancelInstanceFlow = useCallback(() => {
-    if (instanceFlowRef.current?.auto) {
+    const flow = instanceFlowRef.current;
+    if (flow?.live) {
+      // Keeps the session waiting for the pick; never the auto-upload abandon path.
+      CancelLiveSelection(flow.live.sessionId).catch(console.error);
+    } else if (flow?.auto) {
       AbandonAutoUploadInstanceSelection().catch(console.error);
     }
     setInstanceFlow(null);
@@ -350,6 +423,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     update, history, refreshHistory, watcher, refreshWatcher,
     uploadProgress, setUploadProgress, jobProgress,
     instanceFlow, setInstanceFlow, queueInstances, cancelInstanceFlow, monitorUpload,
+    live, refreshLive,
     canMarkPrivate: !!account?.signedIn && account.tokenType !== "GUILD",
     isPremium: !!account?.isPremium,
   };

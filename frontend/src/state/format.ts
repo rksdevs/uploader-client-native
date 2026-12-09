@@ -78,11 +78,19 @@ export function watcherBadge(status: string | undefined, running: boolean | unde
       return { tone: "warning", label: "Needs your input" };
     case "paused":
       return { tone: "neutral", label: "Paused" };
+    case "live":
+      return { tone: "brand", label: "Waiting for live logging" };
     case "error":
       return { tone: "danger", label: "Error" };
     default:
       return { tone: "neutral", label: status || "Unknown" };
   }
+}
+
+/** The Live screen/nav entry shows while live logging is on or a session/handoff still matters (a pending report, a pick). */
+export function liveRelevant(live: { enabled?: boolean; state?: string; guardReason?: string; handoffs?: unknown[] } | null | undefined): boolean {
+  if (!live) return false;
+  return !!live.enabled || (!!live.state && live.state !== "off" && live.state !== "idle") || !!live.handoffs?.length || !!live.guardReason;
 }
 
 export function watcherDetail(status: string | undefined, detail: string | undefined): string {

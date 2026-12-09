@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowUpCircle, ChevronLeft, ChevronRight, Crown, GitMerge, LogIn, Radio, RefreshCw, Swords, Settings, Trophy, UploadCloud } from "lucide-react";
+import { Activity, ArrowUpCircle, ChevronLeft, ChevronRight, Crown, GitMerge, LogIn, Radio, RefreshCw, Swords, Settings, Trophy, UploadCloud } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { InstallUpdate } from "../../wailsjs/go/main/App";
 import { Button } from "../ui";
 import { useApp } from "../state/AppContext";
+import { liveRelevant } from "../state/format";
 import type { Screen } from "../state/AppContext";
 
 const NAV: Array<{ screen: Screen; label: string; icon: LucideIcon }> = [
@@ -12,13 +13,14 @@ const NAV: Array<{ screen: Screen; label: string; icon: LucideIcon }> = [
   { screen: "survivors", label: "Azeroth Survivors", icon: Swords },
   { screen: "merge", label: "Merge logs", icon: GitMerge },
   { screen: "auto", label: "Auto-upload", icon: Radio },
+  { screen: "live", label: "Live logging", icon: Activity },
   { screen: "rankings", label: "Rankings", icon: Trophy },
   { screen: "addon", label: "Addon sync", icon: RefreshCw },
   { screen: "settings", label: "Settings", icon: Settings },
 ];
 
 export function Sidebar() {
-  const { screen, setScreen, account, signIn, update, version, season } = useApp();
+  const { screen, setScreen, account, signIn, update, version, season, live } = useApp();
   const [collapsed, setCollapsed] = useState(false);
   const [installing, setInstalling] = useState(false);
 
@@ -37,7 +39,7 @@ export function Sidebar() {
       </div>
 
       <div className="flex-1 space-y-1 overflow-y-auto p-2">
-        {NAV.map(({ screen: target, label, icon: Icon }) => {
+        {NAV.filter(({ screen: target }) => target !== "live" || liveRelevant(live)).map(({ screen: target, label, icon: Icon }) => {
           const active = screen === target;
           return (
             <button

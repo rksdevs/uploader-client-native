@@ -287,6 +287,10 @@ func (a *App) evaluateAutoUploadCycle(logPath string) {
 		a.setWatcherStatus("error", reason)
 		return
 	}
+	if a.liveBlocksAutoUpload() {
+		a.setWatcherStatus("live", "Live logging is sending this raid — auto-upload waits until its report is built.")
+		return
+	}
 
 	if isWowProcessRunning() {
 		a.initAutoUploadWatcherFields()
@@ -362,6 +366,9 @@ func (a *App) isCombatLogStable(logPath string) bool {
 }
 
 func (a *App) prepareAutoUploadStaging(logPath string) error {
+	if a.liveBlocksAutoUpload() {
+		return errNoCombatLogDelta // live logging owns these bytes until its handoff (live_session.go)
+	}
 	state, err := a.loadTailState()
 	if err != nil {
 		return err

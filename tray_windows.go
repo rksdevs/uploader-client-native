@@ -17,12 +17,14 @@ type trayMenuItems struct {
 	resume     *systray.MenuItem
 	quit       *systray.MenuItem
 	statusLine *systray.MenuItem
+	live       *systray.MenuItem
 }
 
 var (
 	trayMu          sync.Mutex
 	trayMenu        trayMenuItems
 	trayStatusText  = "WoW Logs Uploader"
+	trayLiveURL     bool // a live page exists (item enabled)
 	trayInitialized bool
 	trayReady       bool
 )
@@ -45,6 +47,10 @@ func (a *App) onTrayReady() {
 	trayMenu.open = systray.AddMenuItem("Open WoW Logs Uploader", "Show the main window")
 	trayMenu.statusLine = systray.AddMenuItem(trayStatusText, "Current auto-upload status")
 	trayMenu.statusLine.Disable()
+	trayMenu.live = systray.AddMenuItem("Open live page", "Open the live page of the current live session")
+	if !trayLiveURL {
+		trayMenu.live.Disable()
+	}
 	systray.AddSeparator()
 	trayMenu.pause = systray.AddMenuItem("Pause auto-upload", "Stop automatic combat log uploads")
 	trayMenu.resume = systray.AddMenuItem("Resume auto-upload", "Resume automatic combat log uploads")
@@ -60,6 +66,13 @@ func (a *App) onTrayReady() {
 	go func() {
 		for range trayMenu.open.ClickedCh {
 			a.showMainWindow()
+		}
+	}()
+	go func() {
+		for range trayMenu.live.ClickedCh {
+			if err := a.OpenLivePage(); err != nil {
+				log.Printf("[Tray] open live page: %v\n", err)
+			}
 		}
 	}()
 	go func() {
@@ -95,6 +108,21 @@ func (a *App) onTrayExit() {
 	trayReady = false
 	trayMenu = trayMenuItems{}
 	trayMu.Unlock()
+}
+
+// updateTrayLive enables "Open live page" only while a session or handoff has a viewer URL.
+func (a *App) updateTrayLive(hasURL bool) {
+	trayMu.Lock()
+	defer trayMu.Unlock()
+	trayLiveURL = hasURL
+	if trayMenu.live == nil {
+		return
+	}
+	if hasURL {
+		trayMenu.live.Enable()
+	} else {
+		trayMenu.live.Disable()
+	}
 }
 
 func (a *App) refreshTrayMenuState() {

@@ -7,6 +7,7 @@ import { UploadScreen } from "./screens/UploadScreen";
 import { MergeScreen } from "./screens/MergeScreen";
 import { SurvivorsScreen } from "./screens/SurvivorsScreen";
 import { AutoUploadScreen } from "./screens/AutoUploadScreen";
+import { LiveScreen } from "./screens/LiveScreen";
 import { RankingsScreen } from "./screens/RankingsScreen";
 import { AddonSyncScreen } from "./screens/AddonSyncScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -20,6 +21,8 @@ function CurrentScreen() {
       return <MergeScreen />;
     case "auto":
       return <AutoUploadScreen />;
+    case "live":
+      return <LiveScreen />;
     case "rankings":
       return <RankingsScreen />;
     case "addon":

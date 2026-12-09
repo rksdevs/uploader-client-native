@@ -18,6 +18,10 @@ export function CancelAutoUploadServerDrift() {
   return window['go']['main']['App']['CancelAutoUploadServerDrift']();
 }
 
+export function CancelLiveSelection(arg1) {
+  return window['go']['main']['App']['CancelLiveSelection'](arg1);
+}
+
 export function CancelSignIn() {
   return window['go']['main']['App']['CancelSignIn']();
 }
@@ -50,12 +54,24 @@ export function DisableAutoUpload() {
   return window['go']['main']['App']['DisableAutoUpload']();
 }
 
+export function EndLiveSession(arg1) {
+  return window['go']['main']['App']['EndLiveSession'](arg1);
+}
+
+export function EndOtherLiveSession(arg1) {
+  return window['go']['main']['App']['EndOtherLiveSession'](arg1);
+}
+
 export function EnqueueAutoUploadJobs(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['EnqueueAutoUploadJobs'](arg1, arg2, arg3, arg4);
 }
 
 export function EnqueueJobs(arg1, arg2, arg3) {
   return window['go']['main']['App']['EnqueueJobs'](arg1, arg2, arg3);
+}
+
+export function EnqueueLiveSelection(arg1, arg2, arg3) {
+  return window['go']['main']['App']['EnqueueLiveSelection'](arg1, arg2, arg3);
 }
 
 export function EstablishAutoUploadBaseline(arg1) {
@@ -130,6 +146,18 @@ export function GetDiagnosticLogPath() {
   return window['go']['main']['App']['GetDiagnosticLogPath']();
 }
 
+export function GetLiveDebugLog() {
+  return window['go']['main']['App']['GetLiveDebugLog']();
+}
+
+export function GetLiveLoggingEnabled() {
+  return window['go']['main']['App']['GetLiveLoggingEnabled']();
+}
+
+export function GetLiveStatus() {
+  return window['go']['main']['App']['GetLiveStatus']();
+}
+
 export function GetMinimizeToTray() {
   return window['go']['main']['App']['GetMinimizeToTray']();
 }
@@ -202,12 +230,28 @@ export function OpenDiagnosticLog() {
   return window['go']['main']['App']['OpenDiagnosticLog']();
 }
 
+export function OpenLivePage() {
+  return window['go']['main']['App']['OpenLivePage']();
+}
+
+export function OpenLiveProfilePage() {
+  return window['go']['main']['App']['OpenLiveProfilePage']();
+}
+
 export function OpenLogPage(arg1) {
   return window['go']['main']['App']['OpenLogPage'](arg1);
 }
 
 export function PrepareAutoUploadStagingNow() {
   return window['go']['main']['App']['PrepareAutoUploadStagingNow']();
+}
+
+export function RefreshLiveStream() {
+  return window['go']['main']['App']['RefreshLiveStream']();
+}
+
+export function ReopenLiveSelection() {
+  return window['go']['main']['App']['ReopenLiveSelection']();
 }
 
 export function ReopenSignInPage() {
@@ -286,6 +330,14 @@ export function SetDesktopNotifications(arg1) {
   return window['go']['main']['App']['SetDesktopNotifications'](arg1);
 }
 
+export function SetLiveDebugLog(arg1) {
+  return window['go']['main']['App']['SetLiveDebugLog'](arg1);
+}
+
+export function SetLiveLoggingEnabled(arg1) {
+  return window['go']['main']['App']['SetLiveLoggingEnabled'](arg1);
+}
+
 export function SetMinimizeToTray(arg1) {
   return window['go']['main']['App']['SetMinimizeToTray'](arg1);
 }
@@ -312,6 +364,10 @@ export function StartMonitoringJobWithTailRefresh(arg1, arg2) {
 
 export function StartSignIn() {
   return window['go']['main']['App']['StartSignIn']();
+}
+
+export function StopLiveWaiting() {
+  return window['go']['main']['App']['StopLiveWaiting']();
 }
 
 export function UploadAsRuns(arg1) {

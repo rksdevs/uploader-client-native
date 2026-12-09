@@ -21,7 +21,7 @@ import (
 )
 
 // AppVersion is shown in the uploader header (keep in sync with wails.json info.version).
-const AppVersion = "4.1.0"
+const AppVersion = "4.2.0"
 
 // nativeUploaderClientHeader identifies server-side API calls from the desktop app.
 const nativeUploaderClientHeader = "X-Wow-Logs-Native-Uploader"
@@ -66,6 +66,11 @@ type Config struct {
 	AsAddonPath string `json:"asAddonPath,omitempty"`
 	AsStatsPath string `json:"asStatsPath,omitempty"`
 	AsCopiesDir string `json:"asCopiesDir,omitempty"`
+	// LiveLoggingEnabled turns on live logging (live_session.go). Off by default; omitempty keeps
+	// the config file of users who never turn it on unchanged.
+	LiveLoggingEnabled bool `json:"liveLoggingEnabled,omitempty"`
+	// LiveDebugLog adds per-chunk lines to the live diagnostics log (live_log.go). Off by default.
+	LiveDebugLog bool `json:"liveDebugLog,omitempty"`
 }
 
 type App struct {
@@ -76,6 +81,7 @@ type App struct {
 	pendingPolls map[int]bool
 	pollLock     sync.Mutex
 	config       Config
+	configMu     sync.RWMutex // guards the config fields live logging reads from its goroutines
 	configPath   string
 	windowGeoMu       sync.Mutex
 	windowGeoStop     chan struct{}
@@ -99,6 +105,8 @@ type App struct {
 	signInMu      sync.Mutex
 	signInCancel  context.CancelFunc
 	signInURL     string
+	liveMu        sync.Mutex
+	live          *liveController
 }
 
 // inactiveUploaderServers — retired realms; hidden from the server picker (API list is filtered too).
@@ -273,6 +281,8 @@ func (a *App) startup(ctx context.Context) {
 	a.recoverWindowIfOffScreen()
 	a.startWindowGeometryWatcher()
 	a.initSystemTray()
+	// Before auto-upload starts, so the live guard already holds for a session left open.
+	a.startLiveLogging()
 	if a.config.AutoUploadEnabled && a.hasTailBaseline() {
 		go func() {
 			if !a.ensureAutoUploadPremiumActive() {
@@ -456,6 +466,7 @@ func (a *App) requestAppQuit() {
 // Shutdown persists window geometry before exit (wired from main.go OnShutdown).
 func (a *App) Shutdown(ctx context.Context) {
 	WriteAppLog("INFO", "shutdown", "application shutting down")
+	a.stopLiveLogging()
 	a.stopAutoUploadWatcher()
 	a.stopWindowGeometryWatcher()
 	a.shutdownSystemTray()
@@ -487,7 +498,9 @@ func (a *App) loadConfig() error {
 }
 
 func (a *App) saveConfig() error {
+	a.configMu.RLock()
 	data, err := json.MarshalIndent(a.config, "", "  ")
+	a.configMu.RUnlock()
 	if err != nil {
 		return fmt.Errorf("could not marshal config to JSON: %w", err)
 	}
@@ -527,7 +540,9 @@ func (a *App) SelectDirectory() (string, error) {
 	}
 	if directory != "" {
 		log.Printf("[Go Backend] User selected new directory: %s\n", directory)
+		a.configMu.Lock()
 		a.config.LogDirectory = directory
+		a.configMu.Unlock()
 		if err := a.saveConfig(); err != nil {
 			log.Printf("[Go Backend] ERROR: Failed to save config: %v\n", err)
 		}
