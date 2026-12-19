@@ -242,6 +242,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         void refreshAccount();
         toast.error("Auto-upload turned off", { description: data?.message || "Premium is no longer active.", duration: 15000 });
       }),
+      EventsOn("addon_updated", (data: { version?: string; restartNeeded?: boolean; notice?: string }) => {
+        toast.success(`Addon updated to v${data?.version ?? ""} — ${data?.restartNeeded ? "restart the game" : "/reload in game"}`, {
+          description: data?.notice || undefined,
+          duration: 12000,
+        });
+      }),
+      EventsOn("addon_update_failed", (data: { version?: string; reason?: string }) => {
+        toast.error(`Addon update to v${data?.version ?? ""} failed`, {
+          description: data?.reason || "The old addon was kept.",
+          duration: 12000,
+        });
+      }),
       EventsOn("live_status", (status: main.LiveStatus) => {
         if (status) setLive(status);
       }),

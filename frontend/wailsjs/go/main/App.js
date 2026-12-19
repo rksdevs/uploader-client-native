@@ -6,6 +6,10 @@ export function AbandonAutoUploadInstanceSelection() {
   return window['go']['main']['App']['AbandonAutoUploadInstanceSelection']();
 }
 
+export function ApplyGuildRoster(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ApplyGuildRoster'](arg1, arg2, arg3);
+}
+
 export function ArchiveCombatLog(arg1) {
   return window['go']['main']['App']['ArchiveCombatLog'](arg1);
 }
@@ -110,6 +114,10 @@ export function GetAccount() {
   return window['go']['main']['App']['GetAccount']();
 }
 
+export function GetAddonAutoUpdate() {
+  return window['go']['main']['App']['GetAddonAutoUpdate']();
+}
+
 export function GetAddonStatus() {
   return window['go']['main']['App']['GetAddonStatus']();
 }
@@ -210,6 +218,10 @@ export function KnownAsRuns() {
   return window['go']['main']['App']['KnownAsRuns']();
 }
 
+export function ListMyGuilds(arg1, arg2) {
+  return window['go']['main']['App']['ListMyGuilds'](arg1, arg2);
+}
+
 export function LogClientMessage(arg1, arg2) {
   return window['go']['main']['App']['LogClientMessage'](arg1, arg2);
 }
@@ -246,6 +258,10 @@ export function PrepareAutoUploadStagingNow() {
   return window['go']['main']['App']['PrepareAutoUploadStagingNow']();
 }
 
+export function PreviewGuildRoster(arg1, arg2) {
+  return window['go']['main']['App']['PreviewGuildRoster'](arg1, arg2);
+}
+
 export function RefreshLiveStream() {
   return window['go']['main']['App']['RefreshLiveStream']();
 }
@@ -280,6 +296,10 @@ export function SavePremiumConfig(arg1, arg2, arg3) {
 
 export function ScanAsLog(arg1) {
   return window['go']['main']['App']['ScanAsLog'](arg1);
+}
+
+export function ScanGuildExports() {
+  return window['go']['main']['App']['ScanGuildExports']();
 }
 
 export function ScanMergeFiles(arg1) {
@@ -320,6 +340,10 @@ export function SelectMergeFiles() {
 
 export function SelectWowDirectory() {
   return window['go']['main']['App']['SelectWowDirectory']();
+}
+
+export function SetAddonAutoUpdate(arg1) {
+  return window['go']['main']['App']['SetAddonAutoUpdate'](arg1);
 }
 
 export function SetAsLocation(arg1, arg2) {
@@ -368,6 +392,10 @@ export function StartSignIn() {
 
 export function StopLiveWaiting() {
   return window['go']['main']['App']['StopLiveWaiting']();
+}
+
+export function UpdateAddonNow() {
+  return window['go']['main']['App']['UpdateAddonNow']();
 }
 
 export function UploadAsRuns(arg1) {

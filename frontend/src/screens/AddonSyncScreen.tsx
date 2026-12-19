@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Download, FolderX, HelpCircle, SquareTerminal, Trophy } from "lucide-react";
-import { GetAddonStatus } from "../../wailsjs/go/main/App";
+import { CheckCircle2, Download, FolderX, HelpCircle, RefreshCw, SquareTerminal, Trophy } from "lucide-react";
+import { toast } from "sonner";
+import { GetAddonStatus, UpdateAddonNow } from "../../wailsjs/go/main/App";
 import { main } from "../../wailsjs/go/models";
-import { BrowserOpenURL } from "../../wailsjs/runtime";
+import { BrowserOpenURL, EventsOn } from "../../wailsjs/runtime";
 import AddonPathHelpModal from "../components/AddonPathHelpModal";
+import { GuildRosterCard } from "../components/GuildRosterCard";
 import { Badge, Button, Callout, Card, EmptyState, PageHeader, Stat, Table } from "../ui";
 import { useApp } from "../state/AppContext";
 import { formatTimeAgo } from "../state/format";
@@ -12,6 +14,7 @@ export function AddonSyncScreen() {
   const { wowDirectory, chooseWowDirectory, setScreen } = useApp();
   const [status, setStatus] = useState<main.AddonStatus | null>(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [updating, setUpdating] = useState(false);
 
   const refresh = useCallback(() => {
     GetAddonStatus().then(setStatus).catch(console.error);
@@ -20,6 +23,25 @@ export function AddonSyncScreen() {
   useEffect(() => {
     refresh();
   }, [refresh, wowDirectory]);
+
+  useEffect(() => {
+    const stops = [EventsOn("addon_updated", refresh), EventsOn("addon_update_failed", refresh)];
+    return () => stops.forEach((stop) => stop());
+  }, [refresh]);
+
+  // The success toast comes from the addon_updated event; only problems are shown here.
+  function updateNow() {
+    setUpdating(true);
+    UpdateAddonNow()
+      .then((message) => {
+        if (message.includes("already up to date")) toast.info(message);
+      })
+      .catch((err: unknown) => toast.error("Could not update the addon", { description: String(err).replace(/^Error:\s*/, "") }))
+      .finally(() => {
+        setUpdating(false);
+        refresh();
+      });
+  }
 
   const datasets = status?.datasets ?? [];
 
@@ -75,13 +97,29 @@ export function AddonSyncScreen() {
               <Stat label="Installed" value={status?.installedVersion || "—"} />
               <Stat label="Latest" value={status?.latestVersion || "—"} />
             </div>
-            <Button size="sm" variant="outline" onClick={() => BrowserOpenURL(status?.downloadUrl ?? "")}>
-              <Download className="size-3.5" aria-hidden /> Download latest
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {status?.addonInstalled && status.updateAvailable && !status.updateBlocked && (
+                <Button size="sm" variant="primary" disabled={updating} onClick={updateNow}>
+                  <RefreshCw className={`size-3.5 ${updating ? "animate-spin" : ""}`} aria-hidden /> {updating ? "Updating..." : "Update now"}
+                </Button>
+              )}
+              {(!status?.addonInstalled || !status.autoUpdate || !!status.updateBlocked || status.updateAvailable) && (
+                <Button size="sm" variant="outline" onClick={() => BrowserOpenURL(status?.downloadUrl ?? "")}>
+                  <Download className="size-3.5" aria-hidden /> Download latest
+                </Button>
+              )}
+            </div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">For WotLK 3.3.5a.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            For WotLK 3.3.5a. {status?.addonInstalled ? (status.autoUpdate ? "Auto-update is on." : "Auto-update is off (Settings).") : ""}
+          </p>
+          {status?.updateBlocked && <p className="mt-1 text-xs text-warning">{status.updateBlocked}</p>}
+          {!status?.updateBlocked && status?.updateNotice && <p className="mt-1 text-xs text-muted-foreground">{status.updateNotice}</p>}
+          {status?.updateError && <p className="mt-1 text-xs text-destructive">Last update failed: {status.updateError}</p>}
         </Card>
       </div>
+
+      <GuildRosterCard />
 
       <div>
         <h2 className="mb-2 text-sm font-semibold">Last sent</h2>

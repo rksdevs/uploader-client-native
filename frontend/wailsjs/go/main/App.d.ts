@@ -4,6 +4,8 @@ import {main} from '../models';
 
 export function AbandonAutoUploadInstanceSelection():Promise<void>;
 
+export function ApplyGuildRoster(arg1:string,arg2:number,arg3:boolean):Promise<main.GuildRosterApplyResult>;
+
 export function ArchiveCombatLog(arg1:string):Promise<string>;
 
 export function BrowseAddonRankingsJSON(arg1:string,arg2:number,arg3:string):Promise<string>;
@@ -56,6 +58,8 @@ export function FetchRosterCharacterRankingsJSON(arg1:string,arg2:string):Promis
 
 export function GetAccount():Promise<main.DesktopAccount>;
 
+export function GetAddonAutoUpdate():Promise<boolean>;
+
 export function GetAddonStatus():Promise<main.AddonStatus>;
 
 export function GetApiBaseURL():Promise<string>;
@@ -106,6 +110,8 @@ export function IsServerAllowedForAutoUpload(arg1:string):Promise<boolean>;
 
 export function KnownAsRuns():Promise<Array<main.AsKnownRun>>;
 
+export function ListMyGuilds(arg1:string,arg2:string):Promise<main.MyGuildsResult>;
+
 export function LogClientMessage(arg1:string,arg2:string):Promise<void>;
 
 export function MergeAndUpload(arg1:Array<string>,arg2:string,arg3:boolean):Promise<main.PreprocessResponse>;
@@ -124,6 +130,8 @@ export function OpenLogPage(arg1:number):Promise<void>;
 
 export function PrepareAutoUploadStagingNow():Promise<main.AutoUploadWatcherStatus>;
 
+export function PreviewGuildRoster(arg1:string,arg2:number):Promise<main.GuildRosterPreview>;
+
 export function RefreshLiveStream():Promise<main.LiveStreamInfo>;
 
 export function ReopenLiveSelection():Promise<void>;
@@ -141,6 +149,8 @@ export function SaveMergedFile(arg1:Array<string>):Promise<string>;
 export function SavePremiumConfig(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function ScanAsLog(arg1:string):Promise<main.AsScanResult>;
+
+export function ScanGuildExports():Promise<main.GuildExportScan>;
 
 export function ScanMergeFiles(arg1:Array<string>):Promise<main.MergePlan>;
 
@@ -161,6 +171,8 @@ export function SelectDirectory():Promise<string>;
 export function SelectMergeFiles():Promise<Array<string>>;
 
 export function SelectWowDirectory():Promise<string>;
+
+export function SetAddonAutoUpdate(arg1:boolean):Promise<void>;
 
 export function SetAsLocation(arg1:string,arg2:string):Promise<main.AsLocations>;
 
@@ -185,6 +197,8 @@ export function StartMonitoringJobWithTailRefresh(arg1:number,arg2:string):Promi
 export function StartSignIn():Promise<main.DesktopAccount>;
 
 export function StopLiveWaiting():Promise<void>;
+
+export function UpdateAddonNow():Promise<string>;
 
 export function UploadAsRuns(arg1:main.AsUploadRequest):Promise<main.AsUploadStatus>;
 

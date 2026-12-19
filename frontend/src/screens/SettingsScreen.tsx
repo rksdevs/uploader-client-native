@@ -3,12 +3,14 @@ import { toast } from "sonner";
 import { Activity, Eye, EyeOff, FileText, Folder, KeyRound, LogIn, LogOut, Moon, Plus, Sun, User, Users, X, ExternalLink } from "lucide-react";
 import {
   CheckForUpdate,
+  GetAddonAutoUpdate,
   GetAutoUploadSettings,
   GetDesktopSettings,
   GetLiveDebugLog,
   GetPremiumConfig,
   OpenDiagnosticLog,
   SavePremiumConfig,
+  SetAddonAutoUpdate,
   SetLiveDebugLog,
   SetLiveLoggingEnabled,
   SetDesktopNotifications,
@@ -49,6 +51,7 @@ export function SettingsScreen() {
   const [deviceId, setDeviceId] = useState("");
   const [checking, setChecking] = useState(false);
   const [liveDebug, setLiveDebug] = useState(false);
+  const [addonAutoUpdate, setAddonAutoUpdate] = useState(true);
   // Optimistic: the switch moves at once; the Go side's status confirms it (reverted on error).
   const [liveOn, setLiveOn] = useState<boolean | null>(null);
   const [confirmLiveOff, setConfirmLiveOff] = useState(false);
@@ -63,6 +66,7 @@ export function SettingsScreen() {
       .catch(console.error);
     GetDesktopSettings().then(setDesktop).catch(console.error);
     GetLiveDebugLog().then(setLiveDebug).catch(console.error);
+    GetAddonAutoUpdate().then(setAddonAutoUpdate).catch(console.error);
     GetAutoUploadSettings().then((settings) => setDeviceId(settings?.deviceId ?? "")).catch(console.error);
   }, []);
 
@@ -104,6 +108,14 @@ export function SettingsScreen() {
     action.catch((err: unknown) => {
       toast.error("Could not save", { description: String(err) });
       GetDesktopSettings().then(setDesktop).catch(console.error);
+    });
+  }
+
+  function toggleAddonAutoUpdate(value: boolean) {
+    setAddonAutoUpdate(value);
+    SetAddonAutoUpdate(value).catch((err: unknown) => {
+      toast.error("Could not save", { description: String(err) });
+      GetAddonAutoUpdate().then(setAddonAutoUpdate).catch(console.error);
     });
   }
 
@@ -270,6 +282,13 @@ export function SettingsScreen() {
             <label className="flex items-center justify-between gap-3">
               Desktop notifications on upload
               <Switch label="Desktop notifications" checked={!!desktop?.desktopNotifications} onChange={(value) => behaviour({ desktopNotifications: value }, SetDesktopNotifications(value))} />
+            </label>
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block">Keep addon up to date</span>
+                <span className="block text-xs text-muted-foreground">Installs new WoW Logs Addon versions in the background. Your sent rankings and saved settings are kept.</span>
+              </span>
+              <Switch label="Keep addon up to date" checked={addonAutoUpdate} onChange={toggleAddonAutoUpdate} />
             </label>
           </div>
         </Card>

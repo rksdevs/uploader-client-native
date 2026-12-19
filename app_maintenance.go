@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -13,7 +14,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -259,6 +259,10 @@ type AddonStatus struct {
 	InstalledVersion string             `json:"installedVersion,omitempty"`
 	LatestVersion    string             `json:"latestVersion,omitempty"`
 	UpdateAvailable  bool               `json:"updateAvailable"`
+	AutoUpdate       bool               `json:"autoUpdate"`
+	UpdateNotice     string             `json:"updateNotice,omitempty"`
+	UpdateError      string             `json:"updateError,omitempty"`
+	UpdateBlocked    string             `json:"updateBlocked,omitempty"`
 	DownloadURL      string             `json:"downloadUrl"`
 	Datasets         []AddonDatasetSync `json:"datasets"`
 }
@@ -275,41 +279,6 @@ func tocVersion(path string) string {
 		}
 	}
 	return ""
-}
-
-var (
-	addonLatestMu sync.Mutex
-	addonLatest   string
-	addonLatestAt time.Time
-)
-
-func latestAddonVersion() string {
-	addonLatestMu.Lock()
-	defer addonLatestMu.Unlock()
-	if time.Since(addonLatestAt) < time.Hour {
-		return addonLatest
-	}
-	addonLatestAt = time.Now()
-
-	req, err := http.NewRequest(http.MethodGet, addonReleasesAPI, nil)
-	if err != nil {
-		return addonLatest
-	}
-	req.Header.Set("User-Agent", "WoWLogsUploader")
-	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("[Addon] Latest version check failed: %v\n", err)
-		return addonLatest
-	}
-	defer resp.Body.Close()
-	var parsed struct {
-		TagName string `json:"tag_name"`
-	}
-	if resp.StatusCode == http.StatusOK && json.NewDecoder(resp.Body).Decode(&parsed) == nil {
-		addonLatest = strings.TrimPrefix(parsed.TagName, "v")
-	}
-	return addonLatest
 }
 
 func (a *App) addonSyncPath() string {
@@ -356,7 +325,9 @@ func (a *App) GetAddonStatus() AddonStatus {
 		WowDirectory: a.config.WowDirectory,
 		DownloadURL:  addonDownloadPage,
 		Datasets:     a.loadAddonSyncs(),
+		AutoUpdate:   a.GetAddonAutoUpdate(),
 	}
+	status.UpdateNotice, status.UpdateError = a.addonUpdateStatus()
 	if strings.TrimSpace(status.WowDirectory) == "" {
 		return status
 	}
@@ -369,5 +340,14 @@ func (a *App) GetAddonStatus() AddonStatus {
 	status.LatestVersion = latestAddonVersion()
 	status.UpdateAvailable = status.AddonInstalled && status.LatestVersion != "" &&
 		compareVersions(status.InstalledVersion, status.LatestVersion) < 0
+	if status.AddonInstalled && status.FolderFound {
+		// A clone or link is never auto-updated: say so, and keep "Download latest" meaningful.
+		if _, _, err := inspectAddonTarget(addonsDir); err != nil {
+			var skip *addonSkipError
+			if errors.As(err, &skip) {
+				status.UpdateBlocked = skip.Reason
+			}
+		}
+	}
 	return status
 }

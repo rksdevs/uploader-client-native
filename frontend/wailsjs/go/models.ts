@@ -29,6 +29,10 @@ export namespace main {
 	    installedVersion?: string;
 	    latestVersion?: string;
 	    updateAvailable: boolean;
+	    autoUpdate: boolean;
+	    updateNotice?: string;
+	    updateError?: string;
+	    updateBlocked?: string;
 	    downloadUrl: string;
 	    datasets: AddonDatasetSync[];
 	
@@ -44,6 +48,10 @@ export namespace main {
 	        this.installedVersion = source["installedVersion"];
 	        this.latestVersion = source["latestVersion"];
 	        this.updateAvailable = source["updateAvailable"];
+	        this.autoUpdate = source["autoUpdate"];
+	        this.updateNotice = source["updateNotice"];
+	        this.updateError = source["updateError"];
+	        this.updateBlocked = source["updateBlocked"];
 	        this.downloadUrl = source["downloadUrl"];
 	        this.datasets = this.convertValues(source["datasets"], AddonDatasetSync);
 	    }
@@ -479,6 +487,185 @@ export namespace main {
 	        this.desktopNotifications = source["desktopNotifications"];
 	    }
 	}
+	export class GuildExportInfo {
+	    id: string;
+	    account: string;
+	    guildName: string;
+	    realm: string;
+	    exportedAt: number;
+	    memberCount: number;
+	    ageDays: number;
+	    stale: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildExportInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.account = source["account"];
+	        this.guildName = source["guildName"];
+	        this.realm = source["realm"];
+	        this.exportedAt = source["exportedAt"];
+	        this.memberCount = source["memberCount"];
+	        this.ageDays = source["ageDays"];
+	        this.stale = source["stale"];
+	    }
+	}
+	export class GuildExportScan {
+	    status: string;
+	    message?: string;
+	    exports: GuildExportInfo[];
+	    warnings: string[];
+	    staleAfterDays: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildExportScan(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.message = source["message"];
+	        this.exports = this.convertValues(source["exports"], GuildExportInfo);
+	        this.warnings = source["warnings"];
+	        this.staleAfterDays = source["staleAfterDays"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class GuildRosterApplyResult {
+	    status: string;
+	    message?: string;
+	    newAdded: number;
+	    updated: number;
+	    skipped: number;
+	    markedLeft: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildRosterApplyResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.message = source["message"];
+	        this.newAdded = source["newAdded"];
+	        this.updated = source["updated"];
+	        this.skipped = source["skipped"];
+	        this.markedLeft = source["markedLeft"];
+	    }
+	}
+	export class GuildRosterChange {
+	    name: string;
+	    class?: string;
+	    level?: number;
+	    rankName?: string;
+	    previousRankName?: string;
+	    wasMarkedLeft?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildRosterChange(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.class = source["class"];
+	        this.level = source["level"];
+	        this.rankName = source["rankName"];
+	        this.previousRankName = source["previousRankName"];
+	        this.wasMarkedLeft = source["wasMarkedLeft"];
+	    }
+	}
+	export class GuildRosterSummary {
+	    new: number;
+	    updated: number;
+	    existing: number;
+	    departed: number;
+	    total: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildRosterSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.new = source["new"];
+	        this.updated = source["updated"];
+	        this.existing = source["existing"];
+	        this.departed = source["departed"];
+	        this.total = source["total"];
+	    }
+	}
+	export class GuildRosterPreview {
+	    status: string;
+	    message?: string;
+	    code?: string;
+	    exportId: string;
+	    guildId: number;
+	    guildNameMatch: boolean;
+	    summary: GuildRosterSummary;
+	    new: GuildRosterChange[];
+	    updated: GuildRosterChange[];
+	    departed: GuildRosterChange[];
+	    truncated: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new GuildRosterPreview(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.message = source["message"];
+	        this.code = source["code"];
+	        this.exportId = source["exportId"];
+	        this.guildId = source["guildId"];
+	        this.guildNameMatch = source["guildNameMatch"];
+	        this.summary = this.convertValues(source["summary"], GuildRosterSummary);
+	        this.new = this.convertValues(source["new"], GuildRosterChange);
+	        this.updated = this.convertValues(source["updated"], GuildRosterChange);
+	        this.departed = this.convertValues(source["departed"], GuildRosterChange);
+	        this.truncated = source["truncated"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class HistoryEntry {
 	    preprocessId: number;
 	    source: string;
@@ -803,6 +990,60 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class SiteGuildOption {
+	    id: number;
+	    name: string;
+	    serverName: string;
+	    realmMatch: boolean;
+	    nameMatch: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new SiteGuildOption(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.serverName = source["serverName"];
+	        this.realmMatch = source["realmMatch"];
+	        this.nameMatch = source["nameMatch"];
+	    }
+	}
+	export class MyGuildsResult {
+	    status: string;
+	    message?: string;
+	    guilds: SiteGuildOption[];
+	
+	    static createFrom(source: any = {}) {
+	        return new MyGuildsResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.message = source["message"];
+	        this.guilds = this.convertValues(source["guilds"], SiteGuildOption);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class PreprocessResponse {
 	    message: string;
 	    preprocessId: number;
@@ -843,6 +1084,7 @@ export namespace main {
 		    return a;
 		}
 	}
+	
 	export class UpdateInfo {
 	    available: boolean;
 	    required: boolean;

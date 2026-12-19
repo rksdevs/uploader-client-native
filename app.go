@@ -21,7 +21,7 @@ import (
 )
 
 // AppVersion is shown in the uploader header (keep in sync with wails.json info.version).
-const AppVersion = "4.2.0"
+const AppVersion = "4.3.0"
 
 // nativeUploaderClientHeader identifies server-side API calls from the desktop app.
 const nativeUploaderClientHeader = "X-Wow-Logs-Native-Uploader"
@@ -60,6 +60,9 @@ type Config struct {
 	DeviceID                string `json:"deviceId,omitempty"`
 	DisableMinimizeToTray   bool   `json:"disableMinimizeToTray,omitempty"`
 	DesktopNotifications    bool   `json:"desktopNotifications,omitempty"`
+	// AddonAutoUpdateOff turns off keeping the WowLogsAddon up to date (addon_updater.go). Negative
+	// form so existing configs, which lack the key, default to ON without a migration.
+	AddonAutoUpdateOff bool `json:"addonAutoUpdateOff,omitempty"`
 	// Azeroth Survivors keeps its own locations, apart from the WotLK log folder above. Empty means
 	// "find it from the game folder" (as_locations.go).
 	AsLogPath   string `json:"asLogPath,omitempty"`
@@ -107,6 +110,8 @@ type App struct {
 	signInURL     string
 	liveMu        sync.Mutex
 	live          *liveController
+	addonUpd      addonUpdateState
+	guildSync     guildSyncState
 }
 
 // inactiveUploaderServers — retired realms; hidden from the server picker (API list is filtered too).
@@ -293,6 +298,7 @@ func (a *App) startup(ctx context.Context) {
 	}
 	a.resumePendingAutoUpload()
 	a.resumeUnfinishedUploads()
+	a.startAddonAutoUpdater()
 	removeOldExecutable()
 }
 
@@ -1050,7 +1056,9 @@ func escapeLuaString(input string) string {
 
 // commitAddonRankingsResponseBody writes bulk rankings to Interface/AddOns/WowLogsAddon/src/RankingsPayload.lua
 // (must match WowLogsAddon.toc load order; not SavedVariables).
-
+// Every file the uploader writes into the addon folder must be in addonPreservedFiles
+// (addon_updater.go), or an addon update would wipe it; TestAddonPreserveListCoversWriters greps for
+// `filepath.Join(srcDir, ...)` writers.
 func (a *App) commitAddonRankingsResponseBody(respBody []byte) (string, error) {
 	if len(respBody) > 20*1024*1024 {
 		return "", fmt.Errorf("API response is unusually large; refusing to write")
